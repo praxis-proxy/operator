@@ -30,7 +30,21 @@ pub const GATEWAY_FINALIZER: &str = "gateway.praxis.sh/finalizer";
 pub const FIELD_MANAGER: &str = "praxis-operator";
 
 /// Health and metrics port on the Praxis data-plane container.
-pub const ADMIN_PORT: i32 = 9902;
+pub const METRICS_PORT: i32 = 9902;
+
+/// Port of the loopback-only admin API on the Praxis data-plane
+/// container.
+///
+/// The API performs no authentication, so the generated configuration
+/// binds it to loopback and a Gateway listener can never claim the port.
+pub const ADMIN_API_PORT: i32 = 9901;
+
+/// Whether a Gateway listener port collides with a listener the data
+/// plane binds for itself: the loopback admin API on
+/// [`ADMIN_API_PORT`] and health and metrics on [`METRICS_PORT`].
+pub fn is_reserved_port(port: i32) -> bool {
+    port == ADMIN_API_PORT || port == METRICS_PORT
+}
 
 /// Image used when `PRAXIS_IMAGE` is unset.
 ///
@@ -127,7 +141,14 @@ mod tests {
     }
 
     #[test]
-    fn test_admin_port_matches_the_praxis_default() {
-        assert_eq!(ADMIN_PORT, 9902, "probes target the Praxis metrics endpoint");
+    fn test_metrics_port_matches_the_praxis_default() {
+        assert_eq!(METRICS_PORT, 9902, "probes target the Praxis metrics endpoint");
+    }
+
+    #[test]
+    fn test_reserved_ports_cover_both_data_plane_listeners() {
+        assert!(is_reserved_port(ADMIN_API_PORT), "the admin API port is reserved");
+        assert!(is_reserved_port(METRICS_PORT), "the metrics port is reserved");
+        assert!(!is_reserved_port(8080), "an ordinary listener port is not reserved");
     }
 }

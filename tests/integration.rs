@@ -396,6 +396,22 @@ async fn reserved_or_conflicting_listeners_do_not_leave_stale_children() {
         Some("0.0.0.0:8085"),
         "the metrics port must remain separate from Gateway listeners"
     );
+    assert_eq!(
+        config
+            .get("admin")
+            .and_then(|admin| admin.get("address"))
+            .and_then(yaml_serde::Value::as_str),
+        Some("127.0.0.1:9901"),
+        "the admin API must stay on loopback"
+    );
+    assert_eq!(
+        config
+            .get("admin")
+            .and_then(|admin| admin.get("metrics_address"))
+            .and_then(yaml_serde::Value::as_str),
+        Some("0.0.0.0:9902"),
+        "health and metrics must keep their own listener"
+    );
     let child = format!("praxis-{name}");
     await_deployment_ready(&deployments, &child, DATA_PLANE_TIMEOUT_SECS).await;
     for rejected_listeners in [
@@ -463,6 +479,44 @@ async fn reserved_or_conflicting_listeners_do_not_leave_stale_children() {
             "restoring a usable listener must recreate the data plane"
         );
     }
+    ctx.cleanup_gateway(&name, &ns).await;
+    ctx.cleanup_gateway_class(&gc).await;
+    ctx.cleanup_namespace(&ns).await;
+}
+
+#[tokio::test]
+#[ignore]
+async fn admin_port_listeners_are_rejected_like_metrics_port_listeners() {
+    let ctx = TestContext::new().await;
+    let gc = ctx.create_gateway_class("admin-port-gc").await;
+    ctx.await_cluster_condition::<GatewayClass>(&gc, "Accepted", "True", RECONCILE_TIMEOUT_SECS)
+        .await;
+    let ns = ctx.create_test_namespace("admin-port").await;
+    let name = ctx.create_gateway("admin-port", &ns, &gc, 9901).await;
+    ctx.await_gateway_condition(&name, &ns, "Accepted", "False", RECONCILE_TIMEOUT_SECS)
+        .await;
+
+    let gateways: Api<Gateway> = Api::namespaced(ctx.client.clone(), &ns);
+    let gateway = gateways.get(&name).await.expect("Gateway status");
+    let listeners = gateway.status.expect("status").listeners.expect("listener statuses");
+    let reserved = listeners
+        .iter()
+        .find(|listener| listener.name == "http")
+        .expect("reserved listener status");
+    assert!(
+        reserved.conditions.iter().any(|condition| condition.type_ == "Accepted"
+            && condition.status == "False"
+            && condition.reason == "PortUnavailable"
+            && condition.message == "port 9901 is reserved for the admin API"),
+        "the admin-port listener must report its reservation"
+    );
+
+    let deployments: Api<Deployment> = Api::namespaced(ctx.client.clone(), &ns);
+    assert!(
+        matches!(deployments.get(&format!("praxis-{name}")).await,
+        Err(kube::Error::Api(response)) if response.code == 404),
+        "a Gateway with only the admin-port listener must not create a broken data plane"
+    );
     ctx.cleanup_gateway(&name, &ns).await;
     ctx.cleanup_gateway_class(&gc).await;
     ctx.cleanup_namespace(&ns).await;

@@ -16,7 +16,7 @@ use tracing::debug;
 
 use super::namespace_filter;
 use crate::{
-    context::{ADMIN_PORT, CONTROLLER_NAME},
+    context::{CONTROLLER_NAME, is_reserved_port},
     error::{OperatorError, Result},
     gateway_api::attachment::{self, AttachedRoute},
     stores::Stores,
@@ -87,7 +87,7 @@ pub(super) fn collect_routes<'route>(
         .spec
         .listeners
         .iter()
-        .filter(|listener| listener.port != ADMIN_PORT)
+        .filter(|listener| !is_reserved_port(listener.port))
         .cloned()
         .collect();
     let attached = attachment::attached_routes(&name, &ns, &listeners, all_routes);

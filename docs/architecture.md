@@ -105,6 +105,10 @@ replica count. Key properties:
   removal propagate before SIGTERM, within the 15-second grace period.
 - **Health probes:** liveness (`/healthy`) and
   readiness (`/ready`) on metrics port 9902
+- **Admin API:** the generated configuration binds
+  Praxis's admin endpoint to loopback `127.0.0.1:9901`,
+  which authenticates nothing and so never accepts a
+  public bind
 - **Security:** runs as UID 100, read-only filesystem,
   drops all capabilities except `NET_BIND_SERVICE`,
   RuntimeDefault seccomp profile

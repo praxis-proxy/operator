@@ -24,7 +24,7 @@ use tracing::{debug, error, info};
 
 use super::namespace_filter;
 use crate::{
-    context::{ADMIN_PORT, CONTROLLER_NAME, Context},
+    context::{CONTROLLER_NAME, Context, is_reserved_port},
     error::{OperatorError, Result},
     gateway_api::{
         attachment::listener_matches_parent_ref, conditions, hostname, route_status, status_types::RouteParentStatus,
@@ -229,7 +229,7 @@ pub(super) fn parent_ref_selects_a_listener(gw: &Gateway, parent_ref: &HttpRoute
     gw.spec
         .listeners
         .iter()
-        .any(|listener| listener.port != ADMIN_PORT && listener_matches_parent_ref(listener, parent_ref))
+        .any(|listener| !is_reserved_port(listener.port) && listener_matches_parent_ref(listener, parent_ref))
 }
 
 /// Returns `true` when the route's namespace is allowed by listeners.
@@ -266,7 +266,7 @@ fn targeted_listeners<'listen>(
 ) -> Vec<&'listen GatewayListeners> {
     listeners
         .iter()
-        .filter(|listener| listener.port != ADMIN_PORT)
+        .filter(|listener| !is_reserved_port(listener.port))
         .filter(|listener| section_name.is_none_or(|name| listener.name == name))
         .collect()
 }
@@ -318,36 +318,41 @@ mod tests {
     use k8s_openapi::apimachinery::pkg::apis::meta::v1::ObjectMeta;
 
     use super::*;
-    use crate::testing;
+    use crate::{
+        context::{ADMIN_API_PORT, METRICS_PORT},
+        testing,
+    };
 
     #[test]
     fn reserved_listeners_cannot_match_route_parents() {
-        let mut reserved = listener("reserved", Some("reserved.example.com"));
-        reserved.port = ADMIN_PORT;
-        let gw = gateway(vec![reserved, listener("valid", Some("valid.example.com"))]);
-        assert!(
-            !parent_ref_selects_a_listener(&gw, &parent_ref(Some("reserved"))),
-            "reserved section must be rejected"
-        );
-        let mut parent = parent_ref(None);
-        parent.port = Some(ADMIN_PORT);
-        assert!(
-            !parent_ref_selects_a_listener(&gw, &parent),
-            "reserved port must be rejected"
-        );
-        assert!(
-            parent_ref_selects_a_listener(&gw, &parent_ref(None)),
-            "unqualified parents retain usable siblings"
-        );
-        assert!(
-            !hostnames_intersect(&route(&["reserved.example.com"]), &gw, None),
-            "reserved listeners cannot supply hostname matches"
-        );
-        assert_eq!(
-            targeted_listeners(&gw.spec.listeners, None).len(),
-            1,
-            "namespace validation must also exclude reserved listeners"
-        );
+        for port in [ADMIN_API_PORT, METRICS_PORT] {
+            let mut reserved = listener("reserved", Some("reserved.example.com"));
+            reserved.port = port;
+            let gw = gateway(vec![reserved, listener("valid", Some("valid.example.com"))]);
+            assert!(
+                !parent_ref_selects_a_listener(&gw, &parent_ref(Some("reserved"))),
+                "reserved section must be rejected: {port}"
+            );
+            let mut parent = parent_ref(None);
+            parent.port = Some(port);
+            assert!(
+                !parent_ref_selects_a_listener(&gw, &parent),
+                "reserved port must be rejected: {port}"
+            );
+            assert!(
+                parent_ref_selects_a_listener(&gw, &parent_ref(None)),
+                "unqualified parents retain usable siblings"
+            );
+            assert!(
+                !hostnames_intersect(&route(&["reserved.example.com"]), &gw, None),
+                "reserved listeners cannot supply hostname matches"
+            );
+            assert_eq!(
+                targeted_listeners(&gw.spec.listeners, None).len(),
+                1,
+                "namespace validation must also exclude reserved listeners"
+            );
+        }
     }
 
     #[test]
