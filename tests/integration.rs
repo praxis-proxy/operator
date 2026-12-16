@@ -2271,7 +2271,7 @@ fn find_httproute_parent_condition(route: &HTTPRoute, type_: &str, status: &str)
 }
 
 fn unique_name(prefix: &str) -> String {
-    let ts = chrono::Utc::now().timestamp_millis();
+    let ts = k8s_openapi::jiff::Timestamp::now().as_millisecond();
     let rand: u16 = (ts & 0xFFFF) as u16;
     format!("{prefix}-{ts}-{rand}")
 }
