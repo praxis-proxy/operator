@@ -44,10 +44,9 @@ jobs:
 
       - uses: praxis-proxy/conventions/.github/actions/setup-rust-lint@7e1e8d97c2dc820d24b31f9a65b119c4d0e5342c # v0.1.0
 
-      # `make lint` runs `cargo machete`; the setup action only provides
-      # clippy and rustfmt, so install machete before linting.
+      # cargo-machete 0.10.1 uses Path::is_empty, unstable on Rust 1.96.
       - name: Install cargo-machete
-        run: cargo install cargo-machete --locked
+        run: cargo install cargo-machete --version '=0.9.2' --locked
 
       - name: Lint
         run: make lint
