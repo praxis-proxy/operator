@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use gateway_api::{
     gateways::GatewayListeners,
-    httproutes::{HTTPRoute, HttpRouteParentRefs},
+    httproutes::{HttpRoute, HttpRouteParentRefs},
 };
 
 // -----------------------------------------------------------------------------
@@ -22,7 +22,7 @@ use gateway_api::{
 #[derive(Debug, Clone, PartialEq)]
 pub struct AttachedRoute<'route> {
     /// The route itself.
-    pub route: &'route HTTPRoute,
+    pub route: &'route HttpRoute,
 
     /// Listener section names this route targets.
     pub section_names: Vec<Option<String>>,
@@ -102,7 +102,7 @@ pub fn attached_routes<'route>(
     gateway_name: &str,
     gateway_ns: &str,
     listeners: &[GatewayListeners],
-    routes: &'route [Arc<HTTPRoute>],
+    routes: &'route [Arc<HttpRoute>],
 ) -> Vec<AttachedRoute<'route>> {
     let mut result = Vec::new();
 
@@ -221,7 +221,7 @@ mod tests {
     fn test_attached_routes_single() {
         use gateway_api::httproutes::HttpRouteSpec;
 
-        let route = HTTPRoute {
+        let route = HttpRoute {
             metadata: ObjectMeta {
                 name: Some("test-route".to_owned()),
                 namespace: Some("default".to_owned()),
@@ -254,7 +254,7 @@ mod tests {
     fn test_attached_routes_with_section_name() {
         use gateway_api::httproutes::HttpRouteSpec;
 
-        let route = HTTPRoute {
+        let route = HttpRoute {
             metadata: ObjectMeta {
                 name: Some("test-route".to_owned()),
                 namespace: Some("default".to_owned()),
@@ -286,7 +286,7 @@ mod tests {
     fn test_attached_routes_multiple_parent_refs() {
         use gateway_api::httproutes::HttpRouteSpec;
 
-        let route = HTTPRoute {
+        let route = HttpRoute {
             metadata: ObjectMeta {
                 name: Some("test-route".to_owned()),
                 namespace: Some("default".to_owned()),
@@ -339,7 +339,7 @@ mod tests {
     fn test_attached_routes_no_match() {
         use gateway_api::httproutes::HttpRouteSpec;
 
-        let route = HTTPRoute {
+        let route = HttpRoute {
             metadata: ObjectMeta {
                 name: Some("test-route".to_owned()),
                 namespace: Some("default".to_owned()),

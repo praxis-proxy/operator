@@ -15,7 +15,7 @@ use gateway_api::{
         GatewayListeners, GatewayListenersAllowedRoutesNamespacesFrom, GatewayListenersAllowedRoutesNamespacesSelector,
         GatewayListenersAllowedRoutesNamespacesSelectorMatchExpressions,
     },
-    httproutes::HTTPRoute,
+    httproutes::HttpRoute,
 };
 use k8s_openapi::api::core::v1::Namespace;
 
@@ -58,7 +58,7 @@ pub(super) fn filter_routes_by_allowed_namespaces<'route>(
 
 /// Checks whether a route is allowed by at least one targeted listener.
 fn route_allowed_by_any_listener(
-    route: &HTTPRoute,
+    route: &HttpRoute,
     section_names: &[Option<String>],
     listeners: &[GatewayListeners],
     gateway_ns: &str,
@@ -379,8 +379,8 @@ mod tests {
     }
 
     /// Builds a route living in `namespace`.
-    fn route_in(namespace: &str) -> HTTPRoute {
-        HTTPRoute {
+    fn route_in(namespace: &str) -> HttpRoute {
+        HttpRoute {
             metadata: k8s_openapi::apimachinery::pkg::apis::meta::v1::ObjectMeta {
                 name: Some("route".to_owned()),
                 namespace: Some(namespace.to_owned()),
@@ -393,7 +393,7 @@ mod tests {
 
     /// Attaches a route to every listener, as a `parentRef` with no
     /// `sectionName` does.
-    fn attached(route: &HTTPRoute) -> AttachedRoute<'_> {
+    fn attached(route: &HttpRoute) -> AttachedRoute<'_> {
         AttachedRoute {
             route,
             section_names: vec![None],

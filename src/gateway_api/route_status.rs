@@ -9,7 +9,7 @@
 //! live list rather than replacing it.
 
 use gateway_api::{
-    httproutes::{HTTPRoute, HttpRouteParentRefs, HttpRouteRulesBackendRefs},
+    httproutes::{HttpRoute, HttpRouteParentRefs, HttpRouteRulesBackendRefs},
     referencegrants::ReferenceGrant,
 };
 use k8s_openapi::{api::core::v1::Service, apimachinery::pkg::apis::meta::v1::Condition};
@@ -44,8 +44,8 @@ const DEFAULT_NAMESPACE: &str = "default";
 // Parent Ref Inspection
 // -----------------------------------------------------------------------------
 
-/// Returns the namespace of an [`HTTPRoute`], defaulting to `"default"`.
-pub fn route_namespace(route: &HTTPRoute) -> &str {
+/// Returns the namespace of an [`HttpRoute`], defaulting to `"default"`.
+pub fn route_namespace(route: &HttpRoute) -> &str {
     route.metadata.namespace.as_deref().unwrap_or(DEFAULT_NAMESPACE)
 }
 
@@ -95,7 +95,7 @@ pub type ResolveResult = std::result::Result<(), ResolveFailure>;
 /// or a `Service` that does not exist. The failure maps directly to
 /// the `ResolvedRefs` reason reported on the route.
 pub async fn check_backend_refs(
-    route: &HTTPRoute,
+    route: &HttpRoute,
     route_ns: &str,
     client: &kube::Client,
     grants: &[ReferenceGrant],
@@ -238,7 +238,7 @@ pub fn parent_status_with_conditions(
 /// already stored no patch is sent, so an unchanged route cannot fail.
 pub async fn apply_parent_statuses(
     client: &kube::Client,
-    route: &HTTPRoute,
+    route: &HttpRoute,
     computed: &[RouteParentStatus],
 ) -> Result<()> {
     let ns = route_namespace(route);
@@ -260,7 +260,7 @@ pub async fn apply_parent_statuses(
 
     let payload = status_types::status_patch("HTTPRoute", &name, Some(ns), desired);
 
-    Api::<HTTPRoute>::namespaced(client.clone(), ns)
+    Api::<HttpRoute>::namespaced(client.clone(), ns)
         .patch_status(
             &name,
             &PatchParams::apply(FIELD_MANAGER).force(),
@@ -283,7 +283,7 @@ pub async fn apply_parent_statuses(
 /// Returns an error if the live status cannot be deserialized or if
 /// the status patch is rejected. When no entry names the Gateway no
 /// patch is sent, so the call is a no-op that cannot fail.
-pub async fn clear_parent_statuses(client: &kube::Client, route: &HTTPRoute, gw_name: &str, gw_ns: &str) -> Result<()> {
+pub async fn clear_parent_statuses(client: &kube::Client, route: &HttpRoute, gw_name: &str, gw_ns: &str) -> Result<()> {
     let ns = route_namespace(route);
     let name = route.name_any();
 
@@ -301,7 +301,7 @@ pub async fn clear_parent_statuses(client: &kube::Client, route: &HTTPRoute, gw_
     let payload = status_types::status_patch("HTTPRoute", &name, Some(ns), json!({ "parents": retained }));
 
     debug!("clearing parent status for deleted Gateway {gw_ns}/{gw_name} from HTTPRoute {ns}/{name}");
-    Api::<HTTPRoute>::namespaced(client.clone(), ns)
+    Api::<HttpRoute>::namespaced(client.clone(), ns)
         .patch_status(
             &name,
             &PatchParams::apply(FIELD_MANAGER).force(),
@@ -358,7 +358,7 @@ async fn validate_service_exists(
 }
 
 /// Returns the route's live `status.parents` entries as JSON.
-fn observed_parents(route: &HTTPRoute) -> Result<Vec<Value>> {
+fn observed_parents(route: &HttpRoute) -> Result<Vec<Value>> {
     let Some(status) = route.status.as_ref() else {
         return Ok(Vec::new());
     };
@@ -694,7 +694,7 @@ mod tests {
             "an explicit namespace should be returned"
         );
 
-        let bare = HTTPRoute {
+        let bare = HttpRoute {
             metadata: ObjectMeta::default(),
             spec: HttpRouteSpec::default(),
             status: None,
@@ -763,8 +763,8 @@ mod tests {
     }
 
     /// Builds an `HTTPRoute` in the `apps` namespace with the given status.
-    fn route_with_status(status: Option<HttpRouteStatus>) -> HTTPRoute {
-        HTTPRoute {
+    fn route_with_status(status: Option<HttpRouteStatus>) -> HttpRoute {
+        HttpRoute {
             metadata: ObjectMeta {
                 name: Some("route".to_owned()),
                 namespace: Some("apps".to_owned()),

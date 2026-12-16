@@ -40,7 +40,7 @@ mod testing;
 use std::sync::Arc;
 
 use ::gateway_api::{
-    gatewayclasses::GatewayClass, gateways::Gateway, httproutes::HTTPRoute, referencegrants::ReferenceGrant,
+    gatewayclasses::GatewayClass, gateways::Gateway, httproutes::HttpRoute, referencegrants::ReferenceGrant,
 };
 use futures::StreamExt as _;
 use k8s_openapi::api::{
@@ -217,7 +217,7 @@ fn with_gateway_watches(
         .owns(Api::<Service>::all(client.clone()), managed_children())
         .owns(Api::<PodDisruptionBudget>::all(client.clone()), managed_children())
         .watches(
-            Api::<HTTPRoute>::all(client.clone()),
+            Api::<HttpRoute>::all(client.clone()),
             watcher::Config::default(),
             |route| controller::gateway::map_route_to_gateway(&route),
         )
@@ -238,7 +238,7 @@ fn managed_children() -> watcher::Config {
 /// Watches routes and their parent Gateways to reconcile attachment status changes.
 fn build_route_controller(client: &Client, ctx: Arc<context::Context>) -> impl Future<Output = ()> {
     let stores = ctx.stores.clone();
-    Controller::new(Api::<HTTPRoute>::all(client.clone()), watcher::Config::default())
+    Controller::new(Api::<HttpRoute>::all(client.clone()), watcher::Config::default())
         .watches(
             Api::<Gateway>::all(client.clone()),
             watcher::Config::default(),

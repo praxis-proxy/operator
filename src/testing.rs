@@ -277,7 +277,7 @@ pub(crate) fn fake_context(canned: Vec<Canned>, cached: Cached) -> (Arc<crate::c
 #[derive(Debug, Default)]
 pub(crate) struct Cached {
     /// Cached `HTTPRoutes`.
-    pub(crate) routes: Vec<gateway_api::httproutes::HTTPRoute>,
+    pub(crate) routes: Vec<gateway_api::httproutes::HttpRoute>,
 
     /// Cached `ReferenceGrants`.
     pub(crate) grants: Vec<gateway_api::referencegrants::ReferenceGrant>,

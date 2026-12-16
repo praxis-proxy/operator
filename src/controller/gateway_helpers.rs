@@ -16,7 +16,7 @@ use gateway_api::{
         GatewayListenersAllowedRoutesNamespacesSelector,
         GatewayListenersAllowedRoutesNamespacesSelectorMatchExpressions, GatewayListenersTlsCertificateRefs,
     },
-    httproutes::{HTTPRoute, HttpRouteParentRefs},
+    httproutes::{HttpRoute, HttpRouteParentRefs},
     referencegrants::ReferenceGrant,
 };
 use k8s_openapi::{
@@ -129,7 +129,7 @@ fn is_api_not_found(e: &kube::Error) -> bool {
 pub(super) async fn collect_routes<'route>(
     client: &kube::Client,
     gw: &Gateway,
-    all_routes: &'route [HTTPRoute],
+    all_routes: &'route [HttpRoute],
 ) -> Vec<AttachedRoute<'route>> {
     let ns = gw.namespace().unwrap_or_default();
     let name = gw.name_any();
@@ -504,7 +504,7 @@ pub(super) async fn update_route_parent_statuses(
 /// Builds parent status entries for refs targeting this Gateway.
 #[expect(clippy::too_many_arguments, reason = "route status needs full context")]
 async fn build_route_statuses(
-    route: &HTTPRoute,
+    route: &HttpRoute,
     parent_refs: &[HttpRouteParentRefs],
     route_ns: &str,
     gw_name: &str,
@@ -1106,7 +1106,7 @@ async fn fetch_all_namespaces(client: &kube::Client) -> Option<Vec<Namespace>> {
 
 /// Checks whether a route is allowed by at least one targeted listener.
 fn route_allowed_by_any_listener(
-    route: &HTTPRoute,
+    route: &HttpRoute,
     section_names: &[Option<String>],
     listeners: &[GatewayListeners],
     gateway_ns: &str,
@@ -1795,8 +1795,8 @@ mod tests {
     }
 
     /// Builds an `HTTPRoute` carrying the given hostnames.
-    fn route_with_hostnames(hostnames: &[&str]) -> HTTPRoute {
-        HTTPRoute {
+    fn route_with_hostnames(hostnames: &[&str]) -> HttpRoute {
+        HttpRoute {
             metadata: ObjectMeta {
                 name: Some("route".to_owned()),
                 namespace: Some("apps".to_owned()),
@@ -1862,7 +1862,7 @@ mod tests {
 
     /// Builds a route with `rules` rules, the last of which uses an
     /// unsupported `RegularExpression` path match.
-    fn regex_route(rules: usize) -> HTTPRoute {
+    fn regex_route(rules: usize) -> HttpRoute {
         use gateway_api::httproutes::{
             HttpRouteRules, HttpRouteRulesMatches, HttpRouteRulesMatchesPath, HttpRouteRulesMatchesPathType,
             HttpRouteSpec,
@@ -1888,7 +1888,7 @@ mod tests {
             })
             .collect();
 
-        HTTPRoute {
+        HttpRoute {
             metadata: Default::default(),
             spec: HttpRouteSpec {
                 rules: Some(built),

@@ -961,10 +961,10 @@ mod tests {
     }
 
     /// Builds a route with one backend in the same namespace.
-    fn route() -> gateway_api::httproutes::HTTPRoute {
-        use gateway_api::httproutes::{HTTPRoute, HttpRouteRules, HttpRouteRulesBackendRefs, HttpRouteSpec};
+    fn route() -> gateway_api::httproutes::HttpRoute {
+        use gateway_api::httproutes::{HttpRoute, HttpRouteRules, HttpRouteRulesBackendRefs, HttpRouteSpec};
 
-        HTTPRoute {
+        HttpRoute {
             metadata: ObjectMeta {
                 name: Some("route".to_owned()),
                 namespace: Some("infra".to_owned()),

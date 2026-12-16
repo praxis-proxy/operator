@@ -9,7 +9,7 @@
 
 use gateway_api::{
     gateways::Gateway,
-    httproutes::{HTTPRoute, HttpRouteParentRefs},
+    httproutes::{HttpRoute, HttpRouteParentRefs},
     referencegrants::ReferenceGrant,
 };
 use k8s_openapi::apimachinery::pkg::apis::meta::v1::Condition;
@@ -59,7 +59,7 @@ pub(super) async fn update_route_parent_statuses(
 /// Builds parent status entries for refs targeting this Gateway.
 #[expect(clippy::too_many_arguments, reason = "route status needs full context")]
 async fn build_route_statuses(
-    route: &HTTPRoute,
+    route: &HttpRoute,
     parent_refs: &[HttpRouteParentRefs],
     route_ns: &str,
     gateway: &Gateway,
@@ -153,7 +153,7 @@ mod tests {
             },
             status: None,
         };
-        let route = HTTPRoute {
+        let route = HttpRoute {
             metadata: ObjectMeta::default(),
             spec: gateway_api::httproutes::HttpRouteSpec::default(),
             status: None,
@@ -384,10 +384,10 @@ mod tests {
     }
 
     /// Builds a route naming that Gateway as its parent.
-    fn attached_route() -> HTTPRoute {
+    fn attached_route() -> HttpRoute {
         use gateway_api::httproutes::HttpRouteSpec;
 
-        HTTPRoute {
+        HttpRoute {
             metadata: ObjectMeta {
                 name: Some("route".to_owned()),
                 namespace: Some("apps".to_owned()),

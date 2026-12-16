@@ -16,7 +16,7 @@ use gateway_api::{
         GatewayListenersAllowedRoutesNamespacesFrom, GatewayListenersAllowedRoutesNamespacesSelectorMatchExpressions,
         GatewayListenersTls, GatewayListenersTlsCertificateRefs,
     },
-    httproutes::{HTTPRoute, HttpRouteSpec},
+    httproutes::{HttpRoute, HttpRouteSpec},
 };
 use k8s_openapi::{
     ByteString,
@@ -72,8 +72,8 @@ pub(super) fn listener_with_namespace_policy(from: GatewayListenersAllowedRoutes
 }
 
 /// Builds an `HTTPRoute` carrying the given hostnames.
-pub(super) fn route_with_hostnames(hostnames: &[&str]) -> HTTPRoute {
-    HTTPRoute {
+pub(super) fn route_with_hostnames(hostnames: &[&str]) -> HttpRoute {
+    HttpRoute {
         metadata: ObjectMeta {
             name: Some("route".to_owned()),
             namespace: Some("apps".to_owned()),
@@ -139,7 +139,7 @@ pub(super) fn expression(
 
 /// Builds a route with `rules` rules, the last of which uses an
 /// unsupported `RegularExpression` path match.
-pub(super) fn regex_route(rules: usize) -> HTTPRoute {
+pub(super) fn regex_route(rules: usize) -> HttpRoute {
     use gateway_api::httproutes::{
         HttpRouteRules, HttpRouteRulesMatches, HttpRouteRulesMatchesPath, HttpRouteRulesMatchesPathType,
     };
@@ -164,7 +164,7 @@ pub(super) fn regex_route(rules: usize) -> HTTPRoute {
         })
         .collect();
 
-    HTTPRoute {
+    HttpRoute {
         metadata: ObjectMeta::default(),
         spec: HttpRouteSpec {
             rules: Some(built),

@@ -24,7 +24,7 @@
 use std::{fmt::Debug, hash::Hash, sync::Arc, time::Duration};
 
 use futures::StreamExt as _;
-use gateway_api::{httproutes::HTTPRoute, referencegrants::ReferenceGrant};
+use gateway_api::{httproutes::HttpRoute, referencegrants::ReferenceGrant};
 use k8s_openapi::api::core::v1::Namespace;
 use kube::{
     Api, Client, Resource,
@@ -55,7 +55,7 @@ const INITIAL_SYNC_TIMEOUT: Duration = Duration::from_secs(60);
 #[derive(Clone)]
 pub struct Stores {
     /// Every `HTTPRoute` in the cluster.
-    routes: reflector::Store<HTTPRoute>,
+    routes: reflector::Store<HttpRoute>,
 
     /// Every `ReferenceGrant` in the cluster.
     grants: reflector::Store<ReferenceGrant>,
@@ -74,7 +74,7 @@ impl Stores {
     /// list/watch permission on that kind.
     pub async fn spawn(client: &Client) -> Result<Self> {
         let stores = Self {
-            routes: spawn_reflector(Api::<HTTPRoute>::all(client.clone()), "HTTPRoute"),
+            routes: spawn_reflector(Api::<HttpRoute>::all(client.clone()), "HTTPRoute"),
             grants: spawn_reflector(Api::<ReferenceGrant>::all(client.clone()), "ReferenceGrant"),
             namespaces: spawn_reflector(Api::<Namespace>::all(client.clone()), "Namespace"),
         };
@@ -97,7 +97,7 @@ impl Stores {
     /// Handed out as `Arc`s because the route set is the one that grows
     /// with the cluster; cloning it per Gateway reconcile would give
     /// back much of what the cache saves.
-    pub fn routes(&self) -> Vec<Arc<HTTPRoute>> {
+    pub fn routes(&self) -> Vec<Arc<HttpRoute>> {
         sorted(self.routes.state())
     }
 
@@ -223,10 +223,10 @@ impl Stores {
     /// than owning it, so the contents outlive the writers dropped at
     /// the end of this function. Only `wait_until_ready` would notice
     /// the missing writer, and nothing reading these stores calls it.
-    pub(crate) fn fake(routes: Vec<HTTPRoute>, grants: Vec<ReferenceGrant>, namespaces: Vec<Namespace>) -> Self {
+    pub(crate) fn fake(routes: Vec<HttpRoute>, grants: Vec<ReferenceGrant>, namespaces: Vec<Namespace>) -> Self {
         use kube::runtime::watcher::Event;
 
-        let (route_store, mut route_writer) = reflector::store::<HTTPRoute>();
+        let (route_store, mut route_writer) = reflector::store::<HttpRoute>();
         let (grant_store, mut grant_writer) = reflector::store::<ReferenceGrant>();
         let (ns_store, mut ns_writer) = reflector::store::<Namespace>();
 

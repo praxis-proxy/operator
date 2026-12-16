@@ -11,9 +11,9 @@ integration = []
 
 [dependencies]
 futures = "0.3.34"
-gateway-api = { version = "0.21.0", features = ["experimental"] }
-k8s-openapi = { version = "0.27.1", features = ["v1_32"] }
-kube = { version = "3.1.0", features = ["client", "derive", "runtime", "rustls-tls"] }
+gateway-api = { version = "0.22.0", features = ["experimental"] }
+k8s-openapi = { version = "0.28.0", features = ["v1_32"] }
+kube = { version = "4.2.1", features = ["client", "derive", "runtime", "rustls-tls"] }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
 yaml_serde = "0.10.7"

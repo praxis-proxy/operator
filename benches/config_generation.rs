@@ -25,7 +25,7 @@ use std::{collections::HashMap, hint::black_box, sync::Arc};
 
 use criterion::{Criterion, criterion_group, criterion_main};
 use fixtures::{GATEWAY_NAME, GATEWAY_NAMESPACE, listener_manifests, route_manifests};
-use gateway_api::{gateways::GatewayListeners, httproutes::HTTPRoute};
+use gateway_api::{gateways::GatewayListeners, httproutes::HttpRoute};
 use praxis_operator::{
     config::{
         cluster::{PraxisCluster, build_cluster},
@@ -100,7 +100,7 @@ criterion_main!(benches);
 
 /// Runs the synchronous half of `build_praxis_config` and returns the
 /// serialized length, which keeps the optimizer from eliding the work.
-fn generate_config(listeners: &[GatewayListeners], routes: &[Arc<HTTPRoute>]) -> usize {
+fn generate_config(listeners: &[GatewayListeners], routes: &[Arc<HttpRoute>]) -> usize {
     let attached = attached_routes(GATEWAY_NAME, GATEWAY_NAMESPACE, listeners, routes);
     let listener_hostnames: HashMap<String, Option<String>> = listeners
         .iter()
@@ -152,7 +152,7 @@ mod fixtures {
     use gateway_api::{
         gateways::GatewayListeners,
         httproutes::{
-            HTTPRoute, HttpRouteParentRefs, HttpRouteRules, HttpRouteRulesBackendRefs, HttpRouteRulesMatches,
+            HttpRoute, HttpRouteParentRefs, HttpRouteRules, HttpRouteRulesBackendRefs, HttpRouteRulesMatches,
             HttpRouteRulesMatchesPath, HttpRouteRulesMatchesPathType, HttpRouteSpec,
         },
     };
@@ -178,13 +178,13 @@ mod fixtures {
     }
 
     /// Builds `count` routes, each with one match and one backend.
-    pub(super) fn route_manifests(count: usize) -> Vec<Arc<HTTPRoute>> {
+    pub(super) fn route_manifests(count: usize) -> Vec<Arc<HttpRoute>> {
         (0..count).map(|index| Arc::new(build_route(index))).collect()
     }
 
     /// Builds one route with a distinct path, hostname, and backend.
-    fn build_route(index: usize) -> HTTPRoute {
-        HTTPRoute {
+    fn build_route(index: usize) -> HttpRoute {
+        HttpRoute {
             metadata: ObjectMeta {
                 name: Some(format!("route-{index}")),
                 namespace: Some(GATEWAY_NAMESPACE.to_owned()),

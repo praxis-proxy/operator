@@ -6,7 +6,7 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use gateway_api::{
-    httproutes::{HTTPRoute, HttpRouteRulesBackendRefs, HttpRouteRulesMatches, HttpRouteRulesMatchesPathType},
+    httproutes::{HttpRoute, HttpRouteRulesBackendRefs, HttpRouteRulesMatches, HttpRouteRulesMatchesPathType},
     referencegrants::ReferenceGrant,
 };
 use serde::Serialize;
@@ -155,7 +155,7 @@ pub fn convert_routes(
     reason = "rule processing needs access to shared accumulators"
 )]
 fn process_supported_rules(
-    route: &HTTPRoute,
+    route: &HttpRoute,
     route_ns: &str,
     hostnames: &[String],
     section_names: &[Option<String>],
@@ -603,7 +603,7 @@ mod tests {
 
     #[test]
     fn test_convert_routes_path_prefix() {
-        let route = HTTPRoute {
+        let route = HttpRoute {
             metadata: ObjectMeta {
                 name: Some("test-route".to_owned()),
                 namespace: Some("default".to_owned()),
@@ -673,7 +673,7 @@ mod tests {
 
     #[test]
     fn test_convert_routes_exact_path() {
-        let route = HTTPRoute {
+        let route = HttpRoute {
             metadata: ObjectMeta {
                 name: Some("test-route".to_owned()),
                 namespace: Some("default".to_owned()),
@@ -720,7 +720,7 @@ mod tests {
 
     #[test]
     fn test_convert_routes_multiple_rules() {
-        let route = HTTPRoute {
+        let route = HttpRoute {
             metadata: ObjectMeta {
                 name: Some("test-route".to_owned()),
                 namespace: Some("default".to_owned()),
@@ -788,7 +788,7 @@ mod tests {
 
     #[test]
     fn test_convert_routes_with_hostname() {
-        let route = HTTPRoute {
+        let route = HttpRoute {
             metadata: ObjectMeta {
                 name: Some("test-route".to_owned()),
                 namespace: Some("default".to_owned()),
@@ -832,7 +832,7 @@ mod tests {
 
     #[test]
     fn test_convert_routes_cross_namespace() {
-        let route = HTTPRoute {
+        let route = HttpRoute {
             metadata: ObjectMeta {
                 name: Some("test-route".to_owned()),
                 namespace: Some("app-ns".to_owned()),
@@ -887,7 +887,7 @@ mod tests {
     fn test_convert_routes_with_header_matches() {
         use gateway_api::httproutes::HttpRouteRulesMatchesHeaders;
 
-        let route = HTTPRoute {
+        let route = HttpRoute {
             metadata: ObjectMeta {
                 name: Some("test-route".to_owned()),
                 namespace: Some("default".to_owned()),
@@ -954,7 +954,7 @@ mod tests {
 
     #[test]
     fn test_convert_routes_missing_path_value() {
-        let route = HTTPRoute {
+        let route = HttpRoute {
             metadata: ObjectMeta {
                 name: Some("test-route".to_owned()),
                 namespace: Some("default".to_owned()),
@@ -1047,7 +1047,7 @@ mod tests {
 
     #[test]
     fn test_convert_routes_rejects_regular_expression_path() {
-        let route = HTTPRoute {
+        let route = HttpRoute {
             metadata: ObjectMeta {
                 name: Some("test-route".to_owned()),
                 namespace: Some("default".to_owned()),
@@ -1093,7 +1093,7 @@ mod tests {
 
     #[test]
     fn test_convert_routes_keeps_supported_rules_alongside_rejected_ones() {
-        let route = HTTPRoute {
+        let route = HttpRoute {
             metadata: ObjectMeta {
                 name: Some("mixed-route".to_owned()),
                 namespace: Some("default".to_owned()),
@@ -1157,7 +1157,7 @@ mod tests {
 
     #[test]
     fn test_convert_routes_hostname_intersection_filters_non_matching() {
-        let route = HTTPRoute {
+        let route = HttpRoute {
             metadata: ObjectMeta {
                 name: Some("test-route".to_owned()),
                 namespace: Some("default".to_owned()),
@@ -1207,7 +1207,7 @@ mod tests {
 
     #[test]
     fn test_convert_routes_hostname_intersection_wildcard_listener() {
-        let route = HTTPRoute {
+        let route = HttpRoute {
             metadata: ObjectMeta {
                 name: Some("test-route".to_owned()),
                 namespace: Some("default".to_owned()),
@@ -1265,7 +1265,7 @@ mod tests {
 
     #[test]
     fn test_convert_routes_no_hostnames_unaffected() {
-        let route = HTTPRoute {
+        let route = HttpRoute {
             metadata: ObjectMeta {
                 name: Some("test-route".to_owned()),
                 namespace: Some("default".to_owned()),
@@ -1303,7 +1303,7 @@ mod tests {
 
     #[test]
     fn test_convert_routes_all_hostnames_filtered_produces_no_routes() {
-        let route = HTTPRoute {
+        let route = HttpRoute {
             metadata: ObjectMeta {
                 name: Some("test-route".to_owned()),
                 namespace: Some("default".to_owned()),
@@ -1371,7 +1371,7 @@ mod tests {
 
     #[test]
     fn test_convert_routes_cross_ns_backend_without_grant_excluded() {
-        let route = HTTPRoute {
+        let route = HttpRoute {
             metadata: ObjectMeta {
                 name: Some("xns-route".to_owned()),
                 namespace: Some("infra".to_owned()),
@@ -1411,7 +1411,7 @@ mod tests {
 
     #[test]
     fn test_convert_routes_cluster_name_covers_only_authorized_backends() {
-        let route = HTTPRoute {
+        let route = HttpRoute {
             metadata: ObjectMeta {
                 name: Some("mixed-xns".to_owned()),
                 namespace: Some("infra".to_owned()),
@@ -1527,7 +1527,7 @@ mod tests {
             listener_hostnames.insert("l3".to_owned(), Some("*.other.com".to_owned()));
             listener_hostnames.insert("l4".to_owned(), Some("b.example.com".to_owned()));
 
-            let route = HTTPRoute {
+            let route = HttpRoute {
                 metadata: ObjectMeta {
                     name: Some("r".to_owned()),
                     namespace: Some("default".to_owned()),
@@ -1574,8 +1574,8 @@ mod tests {
     }
 
     /// Builds an `HTTPRoute` in the default namespace carrying `rules`.
-    fn route_with_rules(rules: Vec<HttpRouteRules>) -> HTTPRoute {
-        HTTPRoute {
+    fn route_with_rules(rules: Vec<HttpRouteRules>) -> HttpRoute {
+        HttpRoute {
             metadata: ObjectMeta {
                 name: Some("test-route".to_owned()),
                 namespace: Some("default".to_owned()),

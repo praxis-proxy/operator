@@ -24,7 +24,7 @@
 use std::collections::BTreeMap;
 
 use gateway_api::httproutes::{
-    HTTPRoute, HttpRouteRules, HttpRouteRulesFiltersType, HttpRouteRulesFiltersUrlRewritePathType,
+    HttpRoute, HttpRouteRules, HttpRouteRulesFiltersType, HttpRouteRulesFiltersUrlRewritePathType,
     HttpRouteRulesMatches, HttpRouteRulesMatchesHeadersType, HttpRouteRulesMatchesPathType,
     HttpRouteRulesMatchesQueryParamsType,
 };
@@ -115,7 +115,7 @@ impl RouteValidation {
 // -----------------------------------------------------------------------------
 
 /// Finds every rule of `route` that this operator cannot honour.
-pub fn validate_route(route: &HTTPRoute) -> RouteValidation {
+pub fn validate_route(route: &HttpRoute) -> RouteValidation {
     let rules = route.spec.rules.as_deref().unwrap_or(&[]);
 
     let rejected = rules
@@ -466,7 +466,7 @@ mod tests {
 
     #[test]
     fn test_route_without_rules_is_not_rejected() {
-        let route = HTTPRoute {
+        let route = HttpRoute {
             metadata: Default::default(),
             spec: HttpRouteSpec {
                 rules: None,
@@ -506,8 +506,8 @@ mod tests {
     // -----------------------------------------------------------------------
 
     /// Builds an `HTTPRoute` carrying the given rules.
-    fn route_with(rules: Vec<HttpRouteRules>) -> HTTPRoute {
-        HTTPRoute {
+    fn route_with(rules: Vec<HttpRouteRules>) -> HttpRoute {
+        HttpRoute {
             metadata: Default::default(),
             spec: HttpRouteSpec {
                 rules: Some(rules),

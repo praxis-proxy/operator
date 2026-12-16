@@ -5,7 +5,7 @@
 
 use std::{fmt::Debug, sync::Arc, time::Duration};
 
-use gateway_api::{gateways::Gateway, httproutes::HTTPRoute, referencegrants::ReferenceGrant};
+use gateway_api::{gateways::Gateway, httproutes::HttpRoute, referencegrants::ReferenceGrant};
 use kube::{
     Api, Resource, ResourceExt as _,
     api::{Patch, PatchParams},
@@ -344,14 +344,14 @@ async fn reject_gateway(
 // Watch Mappers
 // -----------------------------------------------------------------------------
 
-/// Extracts a [`Gateway`] [`ObjectRef`] from an [`HTTPRoute`]'s parent refs.
+/// Extracts a [`Gateway`] [`ObjectRef`] from an [`HttpRoute`]'s parent refs.
 ///
 /// Finds the first parentRef targeting a `Gateway` and returns an
 /// [`ObjectRef`] pointing to it. Used by [`Controller::watches`] to trigger
 /// Gateway reconciliation on route changes.
 ///
 /// [`Controller::watches`]: kube::runtime::controller::Controller::watches
-pub fn map_route_to_gateway(route: &HTTPRoute) -> Option<ObjectRef<Gateway>> {
+pub fn map_route_to_gateway(route: &HttpRoute) -> Option<ObjectRef<Gateway>> {
     let route_ns = route.metadata.namespace.as_deref().unwrap_or("default");
     let parent_refs = route.spec.parent_refs.as_deref()?;
     find_gateway_parent_ref(parent_refs, route_ns)
@@ -429,7 +429,7 @@ mod tests {
 
     #[test]
     fn test_map_route_to_gateway_basic() {
-        let route = HTTPRoute {
+        let route = HttpRoute {
             metadata: ObjectMeta {
                 name: Some("test-route".to_owned()),
                 namespace: Some("default".to_owned()),
@@ -454,7 +454,7 @@ mod tests {
 
     #[test]
     fn test_map_route_to_gateway_no_parent_refs() {
-        let route = HTTPRoute {
+        let route = HttpRoute {
             metadata: ObjectMeta {
                 name: Some("test-route".to_owned()),
                 namespace: Some("default".to_owned()),
@@ -475,7 +475,7 @@ mod tests {
 
     #[test]
     fn test_map_route_to_gateway_non_gateway_parent() {
-        let route = HTTPRoute {
+        let route = HttpRoute {
             metadata: ObjectMeta {
                 name: Some("test-route".to_owned()),
                 namespace: Some("default".to_owned()),
@@ -500,7 +500,7 @@ mod tests {
 
     #[test]
     fn test_map_route_to_gateway_cross_namespace() {
-        let route = HTTPRoute {
+        let route = HttpRoute {
             metadata: ObjectMeta {
                 name: Some("test-route".to_owned()),
                 namespace: Some("app-ns".to_owned()),
@@ -981,7 +981,7 @@ mod tests {
 
     /// Builds a route already carrying this controller's status entry
     /// for [`reconcilable_gateway`].
-    fn route_with_parent_status() -> HTTPRoute {
+    fn route_with_parent_status() -> HttpRoute {
         let mut route = attachable_route();
         route.status = serde_json::from_value(serde_json::json!({
             "parents": [{
@@ -1000,8 +1000,8 @@ mod tests {
     }
 
     /// Builds a route that attaches to [`reconcilable_gateway`].
-    fn attachable_route() -> HTTPRoute {
-        HTTPRoute {
+    fn attachable_route() -> HttpRoute {
+        HttpRoute {
             metadata: ObjectMeta {
                 name: Some("route".to_owned()),
                 namespace: Some("infra".to_owned()),

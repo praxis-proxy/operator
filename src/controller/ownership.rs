@@ -10,7 +10,7 @@
 
 use std::sync::Arc;
 
-use gateway_api::{gatewayclasses::GatewayClass, gateways::Gateway, httproutes::HTTPRoute};
+use gateway_api::{gatewayclasses::GatewayClass, gateways::Gateway, httproutes::HttpRoute};
 use kube::{Api, ResourceExt as _};
 use tracing::debug;
 
@@ -77,7 +77,7 @@ fn is_api_not_found(err: &kube::Error) -> bool {
 /// namespace policies.
 pub(super) fn collect_routes<'route>(
     gw: &Gateway,
-    all_routes: &'route [Arc<HTTPRoute>],
+    all_routes: &'route [Arc<HttpRoute>],
     stores: &Stores,
 ) -> Vec<AttachedRoute<'route>> {
     let ns = gw.namespace().unwrap_or_default();
@@ -227,8 +227,8 @@ mod tests {
     }
 
     /// Builds a route naming `parent` as its Gateway.
-    fn route(name: &str, parent: &str) -> HTTPRoute {
-        HTTPRoute {
+    fn route(name: &str, parent: &str) -> HttpRoute {
+        HttpRoute {
             metadata: ObjectMeta {
                 name: Some(name.to_owned()),
                 namespace: Some("infra".to_owned()),

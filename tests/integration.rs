@@ -32,7 +32,7 @@ use gateway_api::{
     gatewayclasses::{GatewayClass, GatewayClassSpec},
     gateways::{Gateway, GatewayInfrastructure, GatewayInfrastructureParametersRef, GatewayListeners, GatewaySpec},
     httproutes::{
-        HTTPRoute, HttpRouteParentRefs, HttpRouteRules, HttpRouteRulesBackendRefs, HttpRouteRulesMatches,
+        HttpRoute, HttpRouteParentRefs, HttpRouteRules, HttpRouteRulesBackendRefs, HttpRouteRulesMatches,
         HttpRouteRulesMatchesPath, HttpRouteRulesMatchesPathType, HttpRouteSpec,
     },
     referencegrants::{ReferenceGrant, ReferenceGrantFrom, ReferenceGrantSpec, ReferenceGrantTo},
@@ -512,11 +512,11 @@ mod reserved_listener_tests {
             );
             tokio::time::sleep(tokio::time::Duration::from_millis(POLL_INTERVAL_MS)).await;
         }
-        let routes: Api<HTTPRoute> = Api::namespaced(ctx.client.clone(), &ns);
+        let routes: Api<HttpRoute> = Api::namespaced(ctx.client.clone(), &ns);
         let mut created = Vec::new();
         for (prefix, sections) in [("blocked", vec!["http"]), ("both", vec!["http", "sibling"])] {
             let name = unique_name(prefix);
-            let route = HTTPRoute {
+            let route = HttpRoute {
                 metadata: ObjectMeta {
                     name: Some(name.clone()),
                     namespace: Some(ns.clone()),
@@ -614,7 +614,7 @@ mod reserved_listener_tests {
         ctx.cleanup_namespace(&ns).await;
     }
 
-    async fn await_route_section_statuses(api: &Api<HTTPRoute>, name: &str, expected: &[(&str, &str)]) -> HTTPRoute {
+    async fn await_route_section_statuses(api: &Api<HttpRoute>, name: &str, expected: &[(&str, &str)]) -> HttpRoute {
         let deadline = tokio::time::Instant::now()
             .checked_add(tokio::time::Duration::from_secs(DATA_PLANE_TIMEOUT_SECS))
             .expect("test timeout fits the clock");
@@ -895,9 +895,9 @@ async fn httproute_unresolved_refs_with_missing_backend() {
         .await;
 
     let route_name = unique_name("hr-unresolved");
-    let route_api: Api<HTTPRoute> = Api::namespaced(ctx.client.clone(), &ns);
+    let route_api: Api<HttpRoute> = Api::namespaced(ctx.client.clone(), &ns);
 
-    let route = HTTPRoute {
+    let route = HttpRoute {
         metadata: ObjectMeta {
             name: Some(route_name.clone()),
             namespace: Some(ns.clone()),
@@ -951,9 +951,9 @@ async fn httproute_invalid_backend_kind_unresolved() {
         .await;
 
     let route_name = unique_name("hr-badkind");
-    let route_api: Api<HTTPRoute> = Api::namespaced(ctx.client.clone(), &ns);
+    let route_api: Api<HttpRoute> = Api::namespaced(ctx.client.clone(), &ns);
 
-    let route = HTTPRoute {
+    let route = HttpRoute {
         metadata: ObjectMeta {
             name: Some(route_name.clone()),
             namespace: Some(ns.clone()),
@@ -1012,8 +1012,8 @@ async fn httproute_catchall_zero_weight_backend_starts_proxy() {
 
     let backend = ctx.create_backend_service("hr-zero-svc", &ns, 80).await;
     let route_name = unique_name("hr-zero");
-    let route_api: Api<HTTPRoute> = Api::namespaced(ctx.client.clone(), &ns);
-    let route = HTTPRoute {
+    let route_api: Api<HttpRoute> = Api::namespaced(ctx.client.clone(), &ns);
+    let route = HttpRoute {
         metadata: ObjectMeta {
             name: Some(route_name.clone()),
             namespace: Some(ns.clone()),
@@ -1192,9 +1192,9 @@ async fn httproute_hostname_mismatch_not_accepted() {
 
     let backend = ctx.create_backend_service("hr-hostmis-svc", &ns, 80).await;
     let route_name = unique_name("hr-hostmis");
-    let route_api: Api<HTTPRoute> = Api::namespaced(ctx.client.clone(), &ns);
+    let route_api: Api<HttpRoute> = Api::namespaced(ctx.client.clone(), &ns);
 
-    let route = HTTPRoute {
+    let route = HttpRoute {
         metadata: ObjectMeta {
             name: Some(route_name.clone()),
             namespace: Some(ns.clone()),
@@ -1281,9 +1281,9 @@ async fn httproute_wildcard_hostname_accepted() {
 
     let backend = ctx.create_backend_service("hr-wild-svc", &ns, 80).await;
     let route_name = unique_name("hr-wild");
-    let route_api: Api<HTTPRoute> = Api::namespaced(ctx.client.clone(), &ns);
+    let route_api: Api<HttpRoute> = Api::namespaced(ctx.client.clone(), &ns);
 
-    let route = HTTPRoute {
+    let route = HttpRoute {
         metadata: ObjectMeta {
             name: Some(route_name.clone()),
             namespace: Some(ns.clone()),
@@ -1401,9 +1401,9 @@ async fn httproute_path_match_prefix() {
 
     let backend = ctx.create_backend_service("hr-path-svc", &ns, 80).await;
     let route_name = unique_name("hr-path");
-    let route_api: Api<HTTPRoute> = Api::namespaced(ctx.client.clone(), &ns);
+    let route_api: Api<HttpRoute> = Api::namespaced(ctx.client.clone(), &ns);
 
-    let route = HTTPRoute {
+    let route = HttpRoute {
         metadata: ObjectMeta {
             name: Some(route_name.clone()),
             namespace: Some(ns.clone()),
@@ -1467,9 +1467,9 @@ async fn httproute_cross_namespace_denied_without_grant() {
 
     let backend = ctx.create_backend_service("hr-xns-svc", &backend_ns, 80).await;
     let route_name = unique_name("hr-xns");
-    let route_api: Api<HTTPRoute> = Api::namespaced(ctx.client.clone(), &gw_ns);
+    let route_api: Api<HttpRoute> = Api::namespaced(ctx.client.clone(), &gw_ns);
 
-    let route = HTTPRoute {
+    let route = HttpRoute {
         metadata: ObjectMeta {
             name: Some(route_name.clone()),
             namespace: Some(gw_ns.clone()),
@@ -1557,9 +1557,9 @@ async fn httproute_cross_namespace_allowed_with_grant() {
         .expect("failed to create ReferenceGrant");
 
     let route_name = unique_name("hr-grant");
-    let route_api: Api<HTTPRoute> = Api::namespaced(ctx.client.clone(), &gw_ns);
+    let route_api: Api<HttpRoute> = Api::namespaced(ctx.client.clone(), &gw_ns);
 
-    let route = HTTPRoute {
+    let route = HttpRoute {
         metadata: ObjectMeta {
             name: Some(route_name.clone()),
             namespace: Some(gw_ns.clone()),
@@ -2029,9 +2029,9 @@ impl TestContext {
 
     async fn create_httproute(&self, prefix: &str, namespace: &str, gateway: &str, backend: &str, port: i32) -> String {
         let name = unique_name(prefix);
-        let route_api: Api<HTTPRoute> = Api::namespaced(self.client.clone(), namespace);
+        let route_api: Api<HttpRoute> = Api::namespaced(self.client.clone(), namespace);
 
-        let route = HTTPRoute {
+        let route = HttpRoute {
             metadata: ObjectMeta {
                 name: Some(name.clone()),
                 namespace: Some(namespace.to_owned()),
@@ -2173,7 +2173,7 @@ impl TestContext {
         status: &str,
         timeout_secs: u64,
     ) -> Condition {
-        let api: Api<HTTPRoute> = Api::namespaced(self.client.clone(), namespace);
+        let api: Api<HttpRoute> = Api::namespaced(self.client.clone(), namespace);
         let deadline = tokio::time::Instant::now() + tokio::time::Duration::from_secs(timeout_secs);
 
         loop {
@@ -2200,7 +2200,7 @@ impl TestContext {
     }
 
     async fn cleanup_httproute(&self, name: &str, namespace: &str) {
-        let api: Api<HTTPRoute> = Api::namespaced(self.client.clone(), namespace);
+        let api: Api<HttpRoute> = Api::namespaced(self.client.clone(), namespace);
         drop(api.delete(name, &DeleteParams::default()).await);
     }
 
@@ -2258,7 +2258,7 @@ fn find_condition<R: HasConditions>(resource: &R, type_: &str, status: &str) -> 
         .cloned()
 }
 
-fn find_httproute_parent_condition(route: &HTTPRoute, type_: &str, status: &str) -> Option<Condition> {
+fn find_httproute_parent_condition(route: &HttpRoute, type_: &str, status: &str) -> Option<Condition> {
     let parents = &route.status.as_ref()?.parents;
     for parent in parents {
         for cond in &parent.conditions {

@@ -13,7 +13,7 @@ use std::{sync::Arc, time::Duration};
 use gateway_api::{
     gatewayclasses::GatewayClass,
     gateways::{Gateway, GatewayListeners},
-    httproutes::{HTTPRoute, HttpRouteParentRefs},
+    httproutes::{HttpRoute, HttpRouteParentRefs},
 };
 use k8s_openapi::{api::core::v1::Namespace, apimachinery::pkg::apis::meta::v1::Condition};
 use kube::{
@@ -35,7 +35,7 @@ use crate::{
 // Reconciler
 // -----------------------------------------------------------------------------
 
-/// Reconciles an [`HTTPRoute`] by setting rejection statuses.
+/// Reconciles an [`HttpRoute`] by setting rejection statuses.
 ///
 /// Only sets `Accepted = False` for routes that fail listener
 /// validation. `Accepted = True` is set by the Gateway controller
@@ -47,7 +47,7 @@ use crate::{
 /// Returns an error if a parent `Gateway` cannot be read or if patching
 /// the route status fails. The error reaches [`error_policy`], which
 /// requeues with backoff.
-pub async fn reconcile(route: Arc<HTTPRoute>, ctx: Arc<Context>) -> Result<Action> {
+pub async fn reconcile(route: Arc<HttpRoute>, ctx: Arc<Context>) -> Result<Action> {
     let ns = route_status::route_namespace(&route);
     let name = route.name_any();
     info!("reconciling HTTPRoute {ns}/{name}");
@@ -62,7 +62,7 @@ pub async fn reconcile(route: Arc<HTTPRoute>, ctx: Arc<Context>) -> Result<Actio
 
 /// Collects and applies rejection statuses for a route's parent refs.
 async fn apply_rejections(
-    route: &HTTPRoute,
+    route: &HttpRoute,
     parent_refs: &[HttpRouteParentRefs],
     ns: &str,
     name: &str,
@@ -83,7 +83,7 @@ async fn apply_rejections(
 ///
 /// Only returns entries where the route should NOT be accepted.
 async fn collect_rejection_statuses(
-    route: &HTTPRoute,
+    route: &HttpRoute,
     parent_refs: &[HttpRouteParentRefs],
     route_ns: &str,
     generation: i64,
@@ -105,7 +105,7 @@ async fn collect_rejection_statuses(
 /// cases: invalid section name, namespace not allowed, hostname
 /// mismatch, or unresolved backend refs.
 async fn build_rejection_status(
-    route: &HTTPRoute,
+    route: &HttpRoute,
     parent_ref: &HttpRouteParentRefs,
     route_ns: &str,
     generation: i64,
@@ -160,7 +160,7 @@ async fn lookup_parent_gateway(gw_name: &str, gw_ns: &str, route_ns: &str, ctx: 
 
 /// Enqueues routes referencing a Gateway when its listener configuration changes.
 #[must_use]
-pub(crate) fn map_gateway_to_routes(gateway: &Gateway, routes: &[Arc<HTTPRoute>]) -> Vec<ObjectRef<HTTPRoute>> {
+pub(crate) fn map_gateway_to_routes(gateway: &Gateway, routes: &[Arc<HttpRoute>]) -> Vec<ObjectRef<HttpRoute>> {
     let namespace = gateway.namespace().unwrap_or_default();
     let name = gateway.name_any();
     routes
@@ -187,7 +187,7 @@ pub(crate) fn map_gateway_to_routes(gateway: &Gateway, routes: &[Arc<HTTPRoute>]
 
 /// Returns a rejection condition if the route fails listener validation.
 fn validate_listener_attachment(
-    route: &HTTPRoute,
+    route: &HttpRoute,
     gw: &Gateway,
     parent_ref: &HttpRouteParentRefs,
     generation: i64,
@@ -233,7 +233,7 @@ pub(super) fn parent_ref_selects_a_listener(gw: &Gateway, parent_ref: &HttpRoute
 }
 
 /// Returns `true` when the route's namespace is allowed by listeners.
-fn namespace_allowed(route: &HTTPRoute, gw: &Gateway, parent_ref: &HttpRouteParentRefs, ctx: &Context) -> bool {
+fn namespace_allowed(route: &HttpRoute, gw: &Gateway, parent_ref: &HttpRouteParentRefs, ctx: &Context) -> bool {
     let route_ns = route_status::route_namespace(route);
     let gw_ns = gw.metadata.namespace.as_deref().unwrap_or("default");
     route_allowed_by_listeners(
@@ -272,7 +272,7 @@ fn targeted_listeners<'listen>(
 }
 
 /// Checks if any route hostname intersects with a matching listener.
-fn hostnames_intersect(route: &HTTPRoute, gw: &Gateway, section_name: Option<&str>) -> bool {
+fn hostnames_intersect(route: &HttpRoute, gw: &Gateway, section_name: Option<&str>) -> bool {
     let route_hostnames = route.spec.hostnames.as_deref().unwrap_or(&[]);
     if route_hostnames.is_empty() {
         return true;
@@ -296,7 +296,7 @@ fn hostnames_intersect(route: &HTTPRoute, gw: &Gateway, section_name: Option<&st
 /// Error policy for `HTTPRoute` reconciliation failures.
 ///
 /// Logs the error and requeues after 30 seconds.
-pub fn error_policy(_route: Arc<HTTPRoute>, error: &OperatorError, _ctx: Arc<Context>) -> Action {
+pub fn error_policy(_route: Arc<HttpRoute>, error: &OperatorError, _ctx: Arc<Context>) -> Action {
     error!(%error, "HTTPRoute reconciliation failed");
     Action::requeue(Duration::from_secs(30))
 }
@@ -552,8 +552,8 @@ mod tests {
     }
 
     /// Builds an `HTTPRoute` carrying the given hostnames.
-    fn route(hostnames: &[&str]) -> HTTPRoute {
-        HTTPRoute {
+    fn route(hostnames: &[&str]) -> HttpRoute {
+        HttpRoute {
             metadata: ObjectMeta {
                 name: Some("route".to_owned()),
                 namespace: Some("apps".to_owned()),
@@ -795,7 +795,7 @@ mod tests {
     }
 
     /// Builds a route naming the test Gateway through `parent`.
-    fn parented_route(parent: HttpRouteParentRefs) -> HTTPRoute {
+    fn parented_route(parent: HttpRouteParentRefs) -> HttpRoute {
         let mut route = route(&[]);
         route.spec.parent_refs = Some(vec![parent]);
         route
