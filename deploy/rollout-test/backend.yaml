@@ -24,7 +24,7 @@ spec:
           effect: NoSchedule
       containers:
         - name: backend
-          image: busybox:1.37.0
+          image: busybox:1.38.0
           args: [httpd, -f, -p, "8080", -h, /www]
           ports:
             - name: http
@@ -93,7 +93,7 @@ spec:
           effect: NoSchedule
       containers:
         - name: backend
-          image: busybox:1.37.0
+          image: busybox:1.38.0
           args: [httpd, -f, -p, "8080", -h, /www]
           ports:
             - name: http

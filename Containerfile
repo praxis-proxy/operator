@@ -46,7 +46,7 @@ RUN touch src/main.rs \
 # Stage 2: Runtime
 # ---------------------------------------------------------------------------
 
-FROM alpine:3.23
+FROM alpine:3.25
 
 LABEL org.opencontainers.image.source="https://github.com/praxis-proxy/operator" \
       org.opencontainers.image.description="Praxis Gateway API operator" \
