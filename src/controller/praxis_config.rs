@@ -30,7 +30,7 @@ use crate::{
         routing::{BackendRef, PraxisRoute, convert_routes, rule_has_authorized_backend},
         weights::{ResolvedBackend, distribute_service_weights, sort_service_endpoints},
     },
-    context::ADMIN_PORT,
+    context::is_reserved_port,
     endpoints,
     error::Result,
     gateway_api::{
@@ -109,7 +109,7 @@ pub(super) fn usable_listeners(listeners: &[GatewayListeners]) -> Vec<&GatewayLi
     listeners
         .iter()
         .filter(|listener| ListenerProtocol::is_supported(&listener.protocol))
-        .filter(|listener| listener.port != ADMIN_PORT)
+        .filter(|listener| !is_reserved_port(listener.port))
         .filter(|listener| !conflicts.contains_key(&listener.name))
         .collect()
 }
@@ -419,6 +419,7 @@ mod tests {
 
     use super::*;
     use crate::{
+        context::{ADMIN_API_PORT, METRICS_PORT},
         controller::fixtures::{https_listener, listener},
         testing,
     };
@@ -607,28 +608,48 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn reserved_metrics_port_is_excluded_without_discarding_other_listeners() {
-        let (client, _) = testing::fake_client(vec![]);
-        let valid = http_listener();
-        let mut reserved = valid.clone();
-        reserved.name = "reserved".to_owned();
-        reserved.port = ADMIN_PORT;
-        let output = build_praxis_config(&client, &[valid, reserved], &[], &[])
-            .await
-            .expect("the valid listener must still generate configuration");
-        assert_eq!(
-            output.listener_ports,
-            vec![("http".to_owned(), 80)],
-            "the metrics port must not become a proxy listener or Service port"
-        );
-        let yaml: yaml_serde::Value = yaml_serde::from_str(&output.config_yaml).expect("generated YAML");
-        assert_eq!(
-            yaml.get("listeners")
-                .and_then(yaml_serde::Value::as_sequence)
-                .map(Vec::len),
-            Some(1),
-            "only the valid proxy listener may be configured"
-        );
+    #[expect(
+        clippy::too_many_lines,
+        reason = "both reserved ports share one explicit config fixture"
+    )]
+    async fn reserved_ports_are_excluded_without_discarding_other_listeners() {
+        for port in [ADMIN_API_PORT, METRICS_PORT] {
+            let (client, _) = testing::fake_client(vec![]);
+            let valid = http_listener();
+            let mut reserved = valid.clone();
+            reserved.name = "reserved".to_owned();
+            reserved.port = port;
+            let output = build_praxis_config(&client, &[valid, reserved], &[], &[])
+                .await
+                .expect("the valid listener must still generate configuration");
+            assert_eq!(
+                output.listener_ports,
+                vec![("http".to_owned(), 80)],
+                "reserved ports must not become proxy listeners or Service ports: {port}"
+            );
+            let yaml: yaml_serde::Value = yaml_serde::from_str(&output.config_yaml).expect("generated YAML");
+            assert_eq!(
+                yaml.get("listeners")
+                    .and_then(yaml_serde::Value::as_sequence)
+                    .map(Vec::len),
+                Some(1),
+                "only the valid proxy listener may be configured: {port}"
+            );
+            assert_eq!(
+                yaml.get("admin")
+                    .and_then(|admin| admin.get("address"))
+                    .and_then(yaml_serde::Value::as_str),
+                Some("127.0.0.1:9901"),
+                "the admin API must stay on loopback"
+            );
+            assert_eq!(
+                yaml.get("admin")
+                    .and_then(|admin| admin.get("metrics_address"))
+                    .and_then(yaml_serde::Value::as_str),
+                Some("0.0.0.0:9902"),
+                "health and metrics must keep their own listener"
+            );
+        }
     }
 
     #[tokio::test]

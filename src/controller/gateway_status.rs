@@ -22,7 +22,7 @@ use tracing::{debug, info};
 
 use super::listener_validation;
 use crate::{
-    context::{ADMIN_PORT, Context, FIELD_MANAGER},
+    context::{ADMIN_API_PORT, Context, FIELD_MANAGER, METRICS_PORT},
     error::Result,
     gateway_api::{
         attachment::AttachedRoute,
@@ -182,19 +182,25 @@ fn rejected_listener_status(listener: &GatewayListeners, generation: i64) -> Opt
     if !ListenerProtocol::is_supported(&listener.protocol) {
         return Some(unsupported_listener_status(listener, generation));
     }
-    (listener.port == ADMIN_PORT).then(|| ListenerStatus {
+    reserved_port_message(listener.port).map(|message| ListenerStatus {
         name: listener.name.clone(),
         attached_routes: 0,
         supported_kinds: vec![],
         conditions: vec![
-            conditions::not_accepted(
-                generation,
-                "PortUnavailable",
-                "port 9902 is reserved for health and metrics",
-            ),
-            conditions::not_programmed(generation, "Invalid", "port 9902 is reserved for health and metrics"),
+            conditions::not_accepted(generation, "PortUnavailable", message),
+            conditions::not_programmed(generation, "Invalid", message),
         ],
     })
+}
+
+/// Explains why a Gateway listener cannot claim a port the data plane
+/// binds for itself, or `None` when the port is free for listeners.
+fn reserved_port_message(port: i32) -> Option<&'static str> {
+    match port {
+        ADMIN_API_PORT => Some("port 9901 is reserved for the admin API"),
+        METRICS_PORT => Some("port 9902 is reserved for health and metrics"),
+        _ => None,
+    }
 }
 
 /// Builds a status entry for a listener conflicting with another.
@@ -527,35 +533,51 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn metrics_port_is_rejected_while_other_listeners_remain_accepted() {
-        let (ctx, journal) = testing::fake_context(vec![gateway_response()], testing::Cached::default());
-        let valid = http_listener();
-        let mut reserved = valid.clone();
-        reserved.name = "reserved".to_owned();
-        reserved.port = ADMIN_PORT;
-        build_and_apply_gateway_status(&ctx, &gateway(), &[valid, reserved], &[])
-            .await
-            .expect("status must describe the reserved listener");
-        let status = patched_status(&journal);
-        assert_eq!(
-            status
-                .pointer("/listeners/1/conditions/0/reason")
-                .and_then(Value::as_str),
-            Some("PortUnavailable"),
-            "the conflicting listener must explain the reservation"
-        );
-        assert_eq!(
-            status
-                .pointer("/listeners/0/conditions/0/status")
-                .and_then(Value::as_str),
-            Some("True"),
-            "other listeners must remain accepted"
-        );
-        assert_eq!(
-            condition_status(&status, "Accepted"),
-            Some("True"),
-            "one valid listener keeps the Gateway accepted"
-        );
+    #[expect(
+        clippy::too_many_lines,
+        reason = "both reserved ports share one explicit status fixture"
+    )]
+    async fn reserved_ports_are_rejected_while_other_listeners_remain_accepted() {
+        for (port, message) in [
+            (METRICS_PORT, "port 9902 is reserved for health and metrics"),
+            (ADMIN_API_PORT, "port 9901 is reserved for the admin API"),
+        ] {
+            let (ctx, journal) = testing::fake_context(vec![gateway_response()], testing::Cached::default());
+            let valid = http_listener();
+            let mut reserved = valid.clone();
+            reserved.name = "reserved".to_owned();
+            reserved.port = port;
+            build_and_apply_gateway_status(&ctx, &gateway(), &[valid, reserved], &[])
+                .await
+                .expect("status must describe the reserved listener");
+            let status = patched_status(&journal);
+            assert_eq!(
+                status
+                    .pointer("/listeners/1/conditions/0/reason")
+                    .and_then(Value::as_str),
+                Some("PortUnavailable"),
+                "the reserved listener must report the port as unavailable: {port}"
+            );
+            assert_eq!(
+                status
+                    .pointer("/listeners/1/conditions/0/message")
+                    .and_then(Value::as_str),
+                Some(message),
+                "the reserved listener must name the port it collides with"
+            );
+            assert_eq!(
+                status
+                    .pointer("/listeners/0/conditions/0/status")
+                    .and_then(Value::as_str),
+                Some("True"),
+                "other listeners must remain accepted: {port}"
+            );
+            assert_eq!(
+                condition_status(&status, "Accepted"),
+                Some("True"),
+                "one valid listener keeps the Gateway accepted"
+            );
+        }
     }
 
     #[tokio::test]
