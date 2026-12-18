@@ -55,7 +55,7 @@ pub fn sort_service_endpoints(service_data: &mut [ResolvedBackend]) {
 ///
 /// All arithmetic runs in `i64` and saturates. The release profile
 /// combines `overflow-checks` with `panic = "abort"`, so an overflow
-/// here would kill the operator rather than mis-route a request.
+/// here would kill the operator rather than misroute a request.
 pub fn distribute_service_weights(service_data: &[ResolvedBackend]) -> (Vec<String>, Vec<i32>) {
     let lcm_denominator = endpoint_count_lcm(service_data);
     let mut all_endpoints = Vec::new();

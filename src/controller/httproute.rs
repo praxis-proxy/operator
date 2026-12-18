@@ -418,7 +418,7 @@ mod tests {
 
         assert!(
             !parent_ref_selects_a_listener(&gw, &parent),
-            "the two constraints are ANDed, so naming a listener and a port it does not serve \
+            "both constraints apply, so naming a listener and a port it does not serve \
              selects nothing at all"
         );
     }
