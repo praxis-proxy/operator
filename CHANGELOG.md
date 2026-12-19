@@ -29,6 +29,11 @@ The format follows [Keep a Changelog], and this project adheres to
   reported rather than silently ignored.
 - Listener protocol and hostname conflict detection.
 
+### Changed
+
+- Updated the Kubernetes API client's HTTP transport to Hyper 1.13.1
+  and hyper-util 0.1.22.
+
 ### Fixed
 
 - Return HTTP 404 for unmatched requests on Gateway listeners without routes.
