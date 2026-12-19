@@ -42,7 +42,7 @@ install_gateway_api() {
         return
     fi
     echo "==> Installing Gateway API CRDs ${GWAPI_VERSION}..."
-    ${KUBECTL} apply -f \
+    "${SCRIPT_DIR}/apply-manifest.sh" "kind-${CLUSTER_NAME}" \
         "https://github.com/kubernetes-sigs/gateway-api/releases/download/${GWAPI_VERSION}/standard-install.yaml"
 }
 
@@ -57,7 +57,7 @@ install_metallb() {
         return
     fi
     echo "==> Installing MetalLB ${METALLB_VERSION}..."
-    ${KUBECTL} apply -f \
+    "${SCRIPT_DIR}/apply-manifest.sh" "kind-${CLUSTER_NAME}" \
         "https://raw.githubusercontent.com/metallb/metallb/${METALLB_VERSION}/config/manifests/metallb-native.yaml"
     ${KUBECTL} wait --namespace metallb-system \
         --for=condition=ready pod \
@@ -124,7 +124,7 @@ deploy_operator() {
 # Main
 # ---------------------------------------------------------------------------
 
-for cmd in kind kubectl "${CONTAINER_ENGINE}"; do
+for cmd in kind kubectl curl "${CONTAINER_ENGINE}"; do
     if ! command -v "${cmd}" &>/dev/null; then
         echo "ERROR: ${cmd} is required but not found"
         exit 1
