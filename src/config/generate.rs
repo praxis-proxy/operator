@@ -40,6 +40,13 @@ pub struct PraxisConfig {
 /// Admin endpoint configuration.
 #[derive(Debug, Clone, Serialize, PartialEq)]
 pub struct PraxisAdmin {
+    /// Admin API bind address.
+    ///
+    /// Praxis serves its admin API here, requires a loopback bind unless
+    /// `allow_public_admin` is set, and authenticates nothing — so this
+    /// stays on loopback and the flag is never generated.
+    pub address: String,
+
     /// Health and metrics bind address.
     pub metrics_address: String,
 }
@@ -114,6 +121,7 @@ pub fn assemble_config_with_listener_filters(
 
     Ok(PraxisConfig {
         admin: PraxisAdmin {
+            address: "127.0.0.1:9901".to_owned(),
             metrics_address: "0.0.0.0:9902".to_owned(),
         },
         filter_chains,
@@ -419,6 +427,10 @@ mod tests {
         .unwrap();
 
         assert_eq!(
+            config.admin.address, "127.0.0.1:9901",
+            "the admin API should stay on loopback"
+        );
+        assert_eq!(
             config.admin.metrics_address, "0.0.0.0:9902",
             "health and metrics should bind to the dedicated metrics address"
         );
@@ -524,6 +536,10 @@ mod tests {
         let yaml = yaml_serde::to_string(&config).expect("config should serialize to YAML");
 
         assert!(yaml.contains("admin:"), "YAML should contain admin section");
+        assert!(
+            yaml.contains("address: 127.0.0.1:9901"),
+            "YAML should contain the loopback admin address"
+        );
         assert!(
             yaml.contains("metrics_address: 0.0.0.0:9902"),
             "YAML should contain metrics address"

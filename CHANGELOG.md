@@ -41,6 +41,10 @@ The format follows [Keep a Changelog], and this project adheres to
   `PortUnavailable` without blocking other valid listeners.
 - Generated data-plane configuration now targets Praxis 0.7.5, including its
   metrics-only admin endpoint and routeless-listener support.
+- Generated data-plane configuration now enables the Praxis admin API on
+  loopback `127.0.0.1:9901`, which Praxis 0.7.4+ no longer enables by default,
+  and Gateway listeners on that port are rejected with `PortUnavailable` just
+  like the metrics port.
 - Status writes no longer restamp unchanged conditions, which had kept
   the operator in a permanent reconcile loop.
 - Endpoint weight distribution no longer overflows `i32` and aborts the

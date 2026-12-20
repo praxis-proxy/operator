@@ -21,12 +21,13 @@ env:
     value: "ghcr.io/praxis-proxy/praxis:0.7.5"
 ```
 
-The data plane reserves port 9902 for health and metrics. A Gateway listener
-requesting that port reports `Accepted=False` with reason `PortUnavailable`;
+The data plane reserves port 9901 for its loopback-only admin API and port
+9902 for health and metrics. A Gateway listener requesting either port
+reports `Accepted=False` with reason `PortUnavailable`;
 other valid listeners remain supported. If no usable listeners remain, including
 when all listeners conflict, the operator removes the Gateway’s managed proxy
 resources and recreates them when a usable listener is restored. Attached
-HTTPRoutes update their parent status when listeners move to or from the
+HTTPRoutes update their parent status when listeners move to or from a
 reserved port.
 
 ### `RUST_LOG`
@@ -161,6 +162,9 @@ directly.
 
 - **ConfigMap:** `praxis-{gateway-name}` with key
   `config.yaml`
+- **Admin port:** 9901, bound to loopback inside the
+  pod (Praxis admin API; no authentication, so never
+  public)
 - **Metrics port:** 9902 (health probes, metrics)
 - **Config changes:** route and filter changes update
   the ConfigMap for hot reload; a topology hash

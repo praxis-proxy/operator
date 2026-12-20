@@ -24,7 +24,7 @@ use k8s_openapi::{
 use kube::ResourceExt as _;
 
 use super::labels::{descriptive_labels, infrastructure_annotations, owner_reference, standard_labels};
-use crate::context::{ADMIN_PORT, praxis_image};
+use crate::context::{METRICS_PORT, praxis_image};
 
 // -----------------------------------------------------------------------------
 // Constants
@@ -87,14 +87,14 @@ pub struct DeploymentParams<'gw> {
 ///
 /// Creates a Deployment with one replica by default. Each pod
 /// mounts the configuration `ConfigMap` and TLS secrets. Health probes use
-/// the metrics endpoint on [`ADMIN_PORT`]. Config hash changes trigger a
+/// the metrics endpoint on [`METRICS_PORT`]. Config hash changes trigger a
 /// rolling update with zero unavailable replicas.
 ///
 /// The `listener_ports` field provides `(name, port)` pairs from `Gateway`
-/// listeners; the admin port is appended unless a listener already occupies
-/// it.
+/// listeners; the metrics port is appended unless a listener already
+/// occupies it.
 ///
-/// [`ADMIN_PORT`]: crate::context::ADMIN_PORT
+/// [`METRICS_PORT`]: crate::context::METRICS_PORT
 ///
 /// # Errors
 ///
@@ -214,9 +214,9 @@ fn tmp_volume() -> (VolumeMount, Volume) {
 // Container Builders
 // -----------------------------------------------------------------------------
 
-/// Assembles container ports from listener ports, appending the admin port.
+/// Assembles container ports from listener ports, appending the metrics port.
 ///
-/// Warns and skips the admin port when a listener already occupies it.
+/// Warns and skips the metrics port when a listener already occupies it.
 fn build_container_ports(listener_ports: &[(String, i32)]) -> Vec<ContainerPort> {
     let mut ports: Vec<ContainerPort> = listener_ports
         .iter()
@@ -228,15 +228,15 @@ fn build_container_ports(listener_ports: &[(String, i32)]) -> Vec<ContainerPort>
         })
         .collect();
 
-    if listener_ports.iter().any(|(_, port)| *port == ADMIN_PORT) {
+    if listener_ports.iter().any(|(_, port)| *port == METRICS_PORT) {
         tracing::warn!(
-            port = ADMIN_PORT,
-            "listener port collides with admin port; skipping dedicated admin port"
+            port = METRICS_PORT,
+            "listener port collides with the metrics port; skipping the dedicated metrics port"
         );
     } else {
         ports.push(ContainerPort {
-            name: Some("admin".to_owned()),
-            container_port: ADMIN_PORT,
+            name: Some("metrics".to_owned()),
+            container_port: METRICS_PORT,
             protocol: Some("TCP".to_owned()),
             ..Default::default()
         });
@@ -273,9 +273,9 @@ fn build_praxis_container(ports: Vec<ContainerPort>, volume_mounts: Vec<VolumeMo
             ..Default::default()
         }),
         lifecycle: Some(proxy_lifecycle()),
-        liveness_probe: Some(admin_probe("/healthy", 5, 3, 5)),
-        readiness_probe: Some(admin_probe("/ready", 3, 2, 3)),
-        startup_probe: Some(admin_probe("/healthy", 1, 30, 0)),
+        liveness_probe: Some(metrics_probe("/healthy", 5, 3, 5)),
+        readiness_probe: Some(metrics_probe("/ready", 3, 2, 3)),
+        startup_probe: Some(metrics_probe("/healthy", 1, 30, 0)),
         security_context: Some(proxy_security_context()),
         ..Default::default()
     }
@@ -294,12 +294,12 @@ fn proxy_lifecycle() -> Lifecycle {
     }
 }
 
-/// Creates an HTTP health probe against the admin port.
-fn admin_probe(path: &str, period_seconds: i32, failure_threshold: i32, initial_delay: i32) -> Probe {
+/// Creates an HTTP health probe against the metrics port.
+fn metrics_probe(path: &str, period_seconds: i32, failure_threshold: i32, initial_delay: i32) -> Probe {
     Probe {
         http_get: Some(HTTPGetAction {
             path: Some(path.to_owned()),
-            port: IntOrString::Int(ADMIN_PORT),
+            port: IntOrString::Int(METRICS_PORT),
             ..Default::default()
         }),
         period_seconds: Some(period_seconds),
@@ -772,7 +772,7 @@ mod tests {
         let container = &pod_spec.containers[0];
         let ports = container.ports.as_ref().expect("ports should be set");
 
-        assert_eq!(ports.len(), 3, "should have listener ports + admin");
+        assert_eq!(ports.len(), 3, "should have listener ports + metrics");
         assert_eq!(ports[0].name, Some("http".to_owned()), "first port name should be http");
         assert_eq!(ports[0].container_port, 80, "first port should be 80");
         assert_eq!(
@@ -783,8 +783,8 @@ mod tests {
         assert_eq!(ports[1].container_port, 443, "second port should be 443");
         assert_eq!(
             ports[2].name,
-            Some("admin".to_owned()),
-            "last port name should be admin"
+            Some("metrics".to_owned()),
+            "last port name should be metrics"
         );
         assert_eq!(ports[2].container_port, 9902, "metrics port should be 9902");
     }
@@ -1064,10 +1064,10 @@ mod tests {
     }
 
     #[test]
-    fn test_build_deployment_admin_port_collision() {
+    fn test_build_deployment_metrics_port_collision() {
         let gateway = test_gateway();
         let deployment = build_deployment(&DeploymentParams {
-            listener_ports: &[("admin-listener".to_owned(), ADMIN_PORT)],
+            listener_ports: &[("metrics-listener".to_owned(), METRICS_PORT)],
             ..test_params(&gateway, &[])
         })
         .unwrap();
@@ -1080,11 +1080,11 @@ mod tests {
         assert_eq!(
             ports.len(),
             1,
-            "should only have listener port when it collides with admin port"
+            "should only have the listener port when it collides with the metrics port"
         );
         assert_eq!(
-            ports[0].container_port, ADMIN_PORT,
-            "single port should be the listener at admin port"
+            ports[0].container_port, METRICS_PORT,
+            "single port should be the listener at the metrics port"
         );
     }
 }
