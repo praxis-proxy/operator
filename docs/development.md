@@ -5,7 +5,8 @@ Praxis operator.
 
 ## Prerequisites
 
-- Rust stable 1.96+ (edition 2024)
+- Rust stable 1.100.1 (pinned in `rust-toolchain.toml`).
+  The minimum supported version is 1.96 (edition 2024).
 - Rust nightly (for `rustfmt`; `group_imports` and
   `imports_granularity` are nightly-only)
 - Docker or Podman (container builds)
